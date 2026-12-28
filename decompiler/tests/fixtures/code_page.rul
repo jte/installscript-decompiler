@@ -1,0 +1,11 @@
+// Compiled with InstallShield 2026 (Compile.exe 32.0.0.68):
+//   Compile.exe /Q code_page.rul /Ocode_page.inx
+// This file is in Windows-1251 (Cyrillic). The compiler copies string
+// literals byte for byte, so that is the code page of the compiled strings.
+
+STRING gTitle, gPrompt;
+
+program
+    gTitle = "Настройка видео";
+    gPrompt = "Пожалуйста, подождите, пока идет установка";
+endprogram

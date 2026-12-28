@@ -83,6 +83,7 @@ pub fn parse(data: &[u8], kind: HeaderKind) -> Result<Script> {
         debug_section: debug::Section::None,
         debug: None,
         debug_note: None,
+        text: None,
     };
     match kind {
         HeaderKind::Obs => {

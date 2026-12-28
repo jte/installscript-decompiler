@@ -45,6 +45,24 @@ each function came from. The decompiler uses them when it can find them:
 Functions linked in from `.obl` libraries have no symbols and keep generated
 names. Symbols from a different build are detected and ignored.
 
+### Text encoding
+
+The compiler copies string literals into the script byte for byte, in the code
+page of the machine that built it, and nothing in the file says which one that
+was. The decompiler works it out from the strings themselves and names its
+choice in the first line of the output:
+
+```
+// Strings decoded as windows-1251 (detected).
+```
+
+If the guess is wrong, which is most likely when a script has only a few short
+strings, name the code page with `--encoding` (or pick it on the website).
+
+The output is UTF-8. The compiler reads source files in the ANSI code page, so
+to recompile a script that has non-ASCII strings, save it in its code page
+first.
+
 Programs installed with InstallShield keep their script at
 `C:\Program Files (x86)\InstallShield Installation Information\{GUID}\setup.inx`.
 
@@ -70,6 +88,8 @@ target/release/installscript-decompiler setup.inx setup.txt --show-actions
 target/release/installscript-decompiler setup.inx setup.rul --output-cfg-file setup.dot
 # with the debug symbols the script was compiled with
 target/release/installscript-decompiler setup.inx setup.rul --debug-symbols setup.dbg
+# name the code page of the strings instead of detecting it
+target/release/installscript-decompiler setup.ins setup.rul --encoding windows-1251
 ```
 
 Without `--debug-symbols`, a `.dbg` next to the input is used if there is one:
@@ -91,6 +111,7 @@ Inside `decompiler`:
 | `debug` | Debug symbols (`.dbg` files and the embedded form) |
 | `newis` | InstallShield 6+ frontend (`.inx`, `.obs`) |
 | `oldis` | InstallShield 5 frontend (`.ins`) |
+| `text` | Code page detection and decoding of strings |
 | `script` | Data model and the action listing |
 | `lower` | Lowers actions to statements |
 | `ir` | Control flow structuring, printing and Graphviz output |

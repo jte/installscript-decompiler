@@ -284,6 +284,21 @@ a { color: inherit; }
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
+label.group-label { display: block; }
+.select {
+  width: 100%;
+  padding: 9px 12px;
+  border: 1px solid var(--panel-border);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+  transition: border-color 0.15s;
+}
+.select:hover { border-color: var(--panel-border-strong); }
+.select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.select option { background: var(--bg); color: var(--text); }
 .modes { display: grid; gap: 6px; }
 .mode {
   display: block;

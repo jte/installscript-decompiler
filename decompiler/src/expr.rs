@@ -213,13 +213,18 @@ impl Expr {
                 c.write_operand(out, syms, None);
             }
             Expr::Number(n) => out.push_str(&n.to_string()),
-            // The compiler rejects literals over 255 characters.
-            Expr::Str(s) if s.chars().count() > 255 => {
-                let chars: Vec<char> = s.chars().collect();
-                let parts: Vec<String> = chars
-                    .chunks(200)
-                    .map(|c| quote(&c.iter().collect::<String>()))
-                    .collect();
+            // The compiler rejects literals over 255 bytes.
+            Expr::Str(s) if s.len() > 255 => {
+                let mut parts = Vec::new();
+                let mut rest = s.as_str();
+                while !rest.is_empty() {
+                    let mut end = rest.len().min(200);
+                    while !rest.is_char_boundary(end) {
+                        end -= 1;
+                    }
+                    parts.push(quote(&rest[..end]));
+                    rest = &rest[end..];
+                }
                 out.push('(');
                 out.push_str(&parts.join(" + "));
                 out.push(')');

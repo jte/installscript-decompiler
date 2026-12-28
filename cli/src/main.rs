@@ -4,7 +4,7 @@ use std::{
 };
 
 use clap::{ArgGroup, Parser};
-use decompiler::Mode;
+use decompiler::{Mode, Options};
 
 #[derive(Parser)]
 #[command(
@@ -36,6 +36,11 @@ struct Cli {
     /// original names. By default a .dbg next to the input file is used.
     #[arg(long, value_name = "DBG_FILE")]
     debug_symbols: Option<PathBuf>,
+
+    /// Code page of the script's strings, such as windows-1251 or shift_jis.
+    /// By default it is detected from the strings.
+    #[arg(long, value_name = "CODE_PAGE")]
+    encoding: Option<String>,
 }
 
 /// A `.dbg` next to the input: the file name the script records, or the
@@ -92,23 +97,23 @@ fn run() -> i32 {
         },
         None => None,
     };
-    let symbols = symbols.as_deref();
+    let options = Options {
+        symbols: symbols.as_deref(),
+        encoding: args.encoding.as_deref(),
+    };
 
     let (output, cfg) = if args.show_actions {
         (
-            decompiler::run_with_symbols(&data, symbols, Mode::Disassemble),
+            decompiler::run_with(&data, &options, Mode::Disassemble),
             None,
         )
     } else if args.output_cfg_file.is_some() {
-        match decompiler::decompile_with_cfg(&data, symbols) {
+        match decompiler::decompile_with_cfg(&data, &options) {
             Ok(d) => (Ok(d.source), Some(d.dot)),
             Err(e) => (Err(e), None),
         }
     } else {
-        (
-            decompiler::run_with_symbols(&data, symbols, Mode::Decompile),
-            None,
-        )
+        (decompiler::run_with(&data, &options, Mode::Decompile), None)
     };
 
     let output = match output {

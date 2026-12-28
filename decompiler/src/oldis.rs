@@ -62,6 +62,7 @@ pub fn parse(data: &[u8]) -> Result<Script> {
         debug_section: Default::default(),
         debug: None,
         debug_note: None,
+        text: None,
     })
 }
 

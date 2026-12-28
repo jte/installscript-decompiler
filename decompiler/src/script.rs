@@ -8,6 +8,7 @@ use crate::Result;
 use crate::debug::{self, DebugInfo};
 use crate::expr::BinOp;
 use crate::stream::Stream;
+use crate::text;
 use crate::types::{ArgumentTypeInfo, ScriptType, VarType};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -403,6 +404,8 @@ pub struct Script {
     pub debug: Option<DebugInfo>,
     /// Why available symbols are not in use, for the output's header.
     pub debug_note: Option<String>,
+    /// The code page the strings were decoded as, if any are not ASCII.
+    pub text: Option<text::Used>,
 }
 
 impl Script {

@@ -117,6 +117,28 @@
         </div>
       </div>
 
+      <div class="group">
+        <label class="group-label" for="encoding">Text encoding</label>
+        <select id="encoding" class="select">
+          <option value="" selected>Detect automatically</option>
+          <option value="windows-1252">Western European (Windows-1252)</option>
+          <option value="windows-1250">Central European (Windows-1250)</option>
+          <option value="windows-1251">Cyrillic (Windows-1251)</option>
+          <option value="windows-1253">Greek (Windows-1253)</option>
+          <option value="windows-1254">Turkish (Windows-1254)</option>
+          <option value="windows-1255">Hebrew (Windows-1255)</option>
+          <option value="windows-1256">Arabic (Windows-1256)</option>
+          <option value="windows-1257">Baltic (Windows-1257)</option>
+          <option value="windows-1258">Vietnamese (Windows-1258)</option>
+          <option value="windows-874">Thai (Windows-874)</option>
+          <option value="shift_jis">Japanese (Shift_JIS)</option>
+          <option value="gbk">Chinese, Simplified (GBK)</option>
+          <option value="big5">Chinese, Traditional (Big5)</option>
+          <option value="euc-kr">Korean (EUC-KR)</option>
+          <option value="utf-8">UTF-8</option>
+        </select>
+      </div>
+
       <p class="hint">Installed programs keep a copy of their script in <code>C:\Program Files (x86)\InstallShield Installation Information\{GUID}\setup.inx</code>.</p>
 
       <div class="actions">
@@ -184,6 +206,10 @@
     <details>
       <summary>Why does the output look different from the original source?</summary>
       <p>Compilation throws away comments, formatting and the names of local variables and non-exported functions, so those come back as generated names like <code>LclVarNum1</code> or <code>Func_2047</code>. <code>if</code>/<code>elseif</code>/<code>else</code>, <code>while</code>, <code>repeat</code> and <code>for</code> are rebuilt from the jumps the compiler leaves behind; a <code>switch</code> comes back as an <code>if</code>/<code>elseif</code> chain, and anything without a structured form stays a <code>goto</code>. Scripts compiled with debug information keep the names: they are restored automatically when embedded in <code>setup.inx</code>, or when you add the <code>.dbg</code> file the script was built with. Decompilation is not perfect — if a file produces wrong output, please <a href="https://github.com/jte/installscript-decompiler/issues/new" target="_blank" rel="noopener">open an issue</a>.</p>
+    </details>
+    <details>
+      <summary>Why do Cyrillic, Japanese or other non-English strings look wrong?</summary>
+      <p>InstallShield stores strings in the code page of the machine the script was written on, and the file doesn't say which one. The decompiler works it out from the strings themselves and names its choice in the first line of the output. If it chose wrong, pick the right one under <b>Text encoding</b>.</p>
     </details>
     <details>
       <summary>Can I use it from the command line?</summary>

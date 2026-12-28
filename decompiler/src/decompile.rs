@@ -330,6 +330,14 @@ pub fn decompile(script: &Script) -> Result<Decompiled> {
     add_globals(script, &mut syms, globals)?;
 
     let mut source = String::new();
+    if let Some(text) = &script.text {
+        let how = if text.detected {
+            "detected"
+        } else {
+            "as requested"
+        };
+        let _ = writeln!(source, "// Strings decoded as {} ({how}).\n", text.name);
+    }
     match (&script.debug, &script.debug_section) {
         (Some(info), _) => {
             let files: Vec<_> = (0..info.files.len() as u16)

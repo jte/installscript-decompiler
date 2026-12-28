@@ -1,7 +1,7 @@
 //! Scripts compiled by the real InstallShield compiler. The sources are next
 //! to the binaries in `tests/fixtures`.
 
-use decompiler::{Mode, run, run_with_symbols};
+use decompiler::{Mode, Options, run, run_with, run_with_symbols};
 
 fn decompile(bytes: &[u8]) -> String {
     run(bytes, Mode::Decompile).unwrap()
@@ -118,6 +118,46 @@ fn debug_symbols_of_another_build_are_ignored() {
 fn a_script_is_not_debug_symbols() {
     let err = run_with_symbols(DEBUG_INX, Some(DEBUG_INX), Mode::Decompile).unwrap_err();
     assert!(err.contains("Not an InstallScript debug symbols file"));
+}
+
+const CODE_PAGE_INX: &[u8] = include_bytes!("fixtures/code_page.inx");
+
+#[test]
+fn strings_are_decoded_in_the_code_page_they_were_written_in() {
+    assert_eq!(
+        decompile(CODE_PAGE_INX),
+        "// Strings decoded as windows-1251 (detected).
+
+STRING GblVarStr0;
+STRING GblVarStr1;
+
+program
+	GblVarStr0 = \"Настройка видео\";
+	GblVarStr1 = \"Пожалуйста, подождите, пока идет установка\";
+	exit;
+endprogram
+
+"
+    );
+}
+
+#[test]
+fn the_code_page_can_be_named() {
+    let with = |encoding| {
+        let options = Options {
+            encoding: Some(encoding),
+            ..Default::default()
+        };
+        run_with(CODE_PAGE_INX, &options, Mode::Decompile)
+    };
+    let out = with("cp1252").unwrap();
+    assert!(out.starts_with("// Strings decoded as windows-1252 (as requested).\n\n"));
+    assert!(out.contains("GblVarStr0 = \"Íàñòðîéêà âèäåî\";"));
+    assert!(
+        with("klingon")
+            .unwrap_err()
+            .contains("Unknown text encoding")
+    );
 }
 
 #[test]

@@ -85,26 +85,10 @@ impl<'a> Stream<'a> {
         self.clone().u16()
     }
 
-    /// A string stored as a u16 length followed by that many ANSI bytes.
+    /// A string stored as a u16 length followed by that many bytes in the
+    /// build machine's ANSI code page, which [`crate::text::apply`] settles.
     pub fn ins_string(&mut self) -> Result<String> {
         let len = self.u16()? as usize;
-        Ok(decode_ansi(self.bytes(len)?))
+        Ok(crate::text::provisional(self.bytes(len)?))
     }
-}
-
-/// InstallShield stores strings in the build machine's ANSI code page; decode
-/// as Windows-1252, the most common one, so every byte maps to a character.
-pub fn decode_ansi(bytes: &[u8]) -> String {
-    const HIGH: [char; 32] = [
-        '€', '\u{81}', '‚', 'ƒ', '„', '…', '†', '‡', 'ˆ', '‰', 'Š', '‹', 'Œ', '\u{8d}', 'Ž',
-        '\u{8f}', '\u{90}', '‘', '’', '“', '”', '•', '–', '—', '˜', '™', 'š', '›', 'œ', '\u{9d}',
-        'ž', 'Ÿ',
-    ];
-    bytes
-        .iter()
-        .map(|&b| match b {
-            0x80..=0x9f => HIGH[(b - 0x80) as usize],
-            _ => b as char,
-        })
-        .collect()
 }

@@ -8,6 +8,7 @@ const meta = (name) => document.querySelector(`meta[name="${name}"]`)?.content.t
 const fileInput = $("#file");
 const drop = $("#drop");
 const fileInfo = $("#file-info");
+const encodingSelect = $("#encoding");
 const runBtn = $("#run");
 const cancelBtn = $("#cancel");
 const statusEl = $("#status");
@@ -186,7 +187,9 @@ function start() {
   const bytes = file.bytes.slice().buffer;
   const symbolBytes = symbols?.bytes.slice().buffer ?? null;
   const transfer = symbolBytes ? [bytes, symbolBytes] : [bytes];
-  worker.postMessage({ id, bytes, symbols: symbolBytes, mode: job.mode }, transfer);
+  // An empty choice leaves the code page of the strings to be detected.
+  const encoding = encodingSelect.value || null;
+  worker.postMessage({ id, bytes, symbols: symbolBytes, mode: job.mode, encoding }, transfer);
 }
 
 function cancel(silent = false) {
@@ -290,6 +293,7 @@ window.addEventListener("dragover", (e) => e.preventDefault());
 window.addEventListener("drop", (e) => e.preventDefault());
 
 document.querySelectorAll('input[name="mode"]').forEach((r) => r.addEventListener("change", start));
+encodingSelect.addEventListener("change", start);
 runBtn.addEventListener("click", start);
 cancelBtn.addEventListener("click", () => cancel());
 
