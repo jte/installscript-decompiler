@@ -366,9 +366,11 @@ fn ins_script_with_newer_builtins() -> Vec<u8> {
     b.u16(0).u16(0).u16(1).u16(0).u16(0).u16(0);
 
     b.u16(0).u16(5);
-    b.u16(0x19a);
-    o_str_const(&mut b, "");
-    // One without a name, twice.
+    // The last of InstallShield 5.5.
+    b.u16(0x19b);
+    o_str_const(&mut b, "C:");
+    o_num_const(&mut b, 1);
+    // One after the table, twice.
     for n in [1, 2] {
         b.u16(0x1c8);
         o_num_const(&mut b, n);
@@ -390,7 +392,7 @@ fn ins_operand_counts_of_newer_builtins_are_worked_out() {
 INT GblVarNum0;
 
 program
-\tCreateRegistrySet(\"\");
+\tGetDiskSpaceEx(\"C:\", 1);
 \tPlaceholderAction_0x1c8(1, \"a\");
 \tPlaceholderAction_0x1c8(2, \"a\");
 \tGblVarNum0 = 7;
@@ -402,7 +404,7 @@ endprogram
     // Without the end of the script to read up to, there is nothing to tell
     // the counts by.
     let err = run(&script[..script.len() - 9], Mode::Decompile).unwrap_err();
-    assert!(err.contains("Unknown action id 0x19a"), "{err}");
+    assert!(err.contains("Unknown action id 0x1c8"), "{err}");
 }
 
 #[test]

@@ -3,9 +3,8 @@
 //! the compiler knows several names for one id, the documented one is used.
 //! Generated; the argument counts agree with `oldis::NUM_OPERANDS`.
 //!
-//! That compiler is version 5.0 and its table ends at 0x197. The ids after
-//! it are functions of InstallShield 5.5, named from the code the 5.5
-//! project template compiles to.
+//! The 5.0 and 5.5 compilers agree up to 0x197, where 5.0 ends; 5.5 adds
+//! the four after it.
 //!
 //! The masks mark parameters the function writes to (bit n for the n-th
 //! argument): the ones its documentation names `sv…`/`nv…`, which must be
@@ -322,9 +321,10 @@ pub const BUILTINS: &[(u16, &str, u32)] = &[
     (0x195, "DeinstallSetReference", 0x0),
     (0x196, "ComponentFilterOS", 0x0),
     (0x197, "ComponentFilterLanguage", 0x0),
-    // The template's SetupFolders and SetupRegistry.
+    (0x198, "DialogSetFont", 0x0),
     (0x199, "CreateShellObjects", 0x0),
     (0x19a, "CreateRegistrySet", 0x0),
+    (0x19b, "GetDiskSpaceEx", 0x0),
 ];
 
 pub fn name(id: u16) -> Option<&'static str> {

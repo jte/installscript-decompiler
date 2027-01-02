@@ -117,7 +117,7 @@ checksum = "1c133bc6a41be0d194c306b5506d15e6feeea7b1d6604bd3f8310dfb2ca96486"
 
 [[package]]
 name = "cli"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "clap",
  "decompiler",
@@ -137,7 +137,7 @@ checksum = "7f8f80099a98041a3d1622845c271458a2d73e688351bf3cb999266764b81d48"
 
 [[package]]
 name = "decompiler"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "chardetng",
  "encoding_rs",
@@ -165,7 +165,7 @@ checksum = "2304e00983f87ffb38b55b444b5e3b60a884b5d30c0fca7d82fe33449bbe55ea"
 
 [[package]]
 name = "installscript-decompiler-web"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "decompiler",
  "wasm-bindgen",
