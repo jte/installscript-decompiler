@@ -358,6 +358,53 @@ endprogram
     assert_eq!(out, expected);
 }
 
+/// A script that uses built-ins newer than the table of operand counts,
+/// with the compiler version that closes a real script.
+fn ins_script_with_newer_builtins() -> Vec<u8> {
+    let mut b = B(vec![0xb8, 0xc9, 0x0c, 0x00, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+    b.s("Copyright").u16(1);
+    b.u16(0).u16(0).u16(1).u16(0).u16(0).u16(0);
+
+    b.u16(0).u16(5);
+    b.u16(0x19a);
+    o_str_const(&mut b, "");
+    // One without a name, twice.
+    for n in [1, 2] {
+        b.u16(0x1c8);
+        o_num_const(&mut b, n);
+        o_str_const(&mut b, "a");
+    }
+    b.u16(0x13);
+    o_num_var(&mut b, 0);
+    o_num_const(&mut b, 7);
+    b.u16(0x2b);
+    b.0.extend(b"5.50.137\x08");
+    b.0
+}
+
+#[test]
+fn ins_operand_counts_of_newer_builtins_are_worked_out() {
+    let script = ins_script_with_newer_builtins();
+    let out = run(&script, Mode::Decompile).unwrap();
+    let expected = "\
+INT GblVarNum0;
+
+program
+\tCreateRegistrySet(\"\");
+\tPlaceholderAction_0x1c8(1, \"a\");
+\tPlaceholderAction_0x1c8(2, \"a\");
+\tGblVarNum0 = 7;
+endprogram
+
+";
+    assert_eq!(out, expected);
+
+    // Without the end of the script to read up to, there is nothing to tell
+    // the counts by.
+    let err = run(&script[..script.len() - 9], Mode::Decompile).unwrap_err();
+    assert!(err.contains("Unknown action id 0x19a"), "{err}");
+}
+
 #[test]
 fn ins_disassembles() {
     let out = run(&ins_script(), Mode::Disassemble).unwrap();
@@ -383,7 +430,11 @@ fn garbage_is_an_error_not_a_panic() {
 
 #[test]
 fn single_byte_corruption_never_panics() {
-    for input in [new_format(true), ins_script()] {
+    for input in [
+        new_format(true),
+        ins_script(),
+        ins_script_with_newer_builtins(),
+    ] {
         for i in 0..input.len() {
             for v in [0x00, 0x01, 0x7f, 0x80, 0xff] {
                 let mut data = input.clone();

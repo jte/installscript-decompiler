@@ -9,6 +9,7 @@ use crate::script::{
 };
 use crate::stream::Stream;
 use crate::types::{ArgumentTypeInfo, ConcreteType, ScriptType, VarType};
+use std::collections::HashMap;
 
 pub fn parse(data: &[u8]) -> Result<Script> {
     let mut s = Stream::at(data, 0xd);
@@ -51,7 +52,8 @@ pub fn parse(data: &[u8]) -> Result<Script> {
 
     let structs = read_structs(&mut s)?;
     let mut fns = read_prototypes(&mut s)?;
-    read_events(&mut s, num_events, &mut fns)?;
+    let bodies = read_code(data, s.pos(), num_events, &fns)?;
+    attach_bodies(bodies, &mut fns);
 
     Ok(Script {
         format: Format::Old,
@@ -157,7 +159,79 @@ struct Body {
     bbs: Vec<BasicBlock>,
 }
 
-fn read_events(s: &mut Stream, num_events: u16, fns: &mut Vec<Function>) -> Result<()> {
+/// Built-ins newer than `NUM_OPERANDS`: the table is that of InstallShield
+/// 5.0, and later 5.x releases added functions after its end.
+#[derive(Default)]
+struct Newer {
+    /// The operand counts settled on so far, by action id.
+    operands: HashMap<u16, usize>,
+    /// The id the last reading stopped at for want of a count.
+    unknown: Option<u16>,
+    /// Readings left before giving up.
+    budget: u32,
+}
+
+/// Ids past the table that can still be a built-in rather than garbage.
+const NEWER_IDS: std::ops::Range<u16> = NUM_OPERANDS.len() as u16..0x200;
+const MAX_NEWER_OPERANDS: usize = 10;
+
+/// Where the code ends: the file closes with the compiler's version
+/// ("5.00.000") followed by the length of that text.
+fn code_end(data: &[u8]) -> usize {
+    match data.last() {
+        Some(&len) => data.len().saturating_sub(1 + len as usize),
+        None => 0,
+    }
+}
+
+/// Reads the code of the script. Nothing in the file says how many operands
+/// a built-in takes, so for one that is not in the table the count is the
+/// one with which the rest of the script reads through to its end.
+fn read_code(data: &[u8], start: usize, num_events: u16, fns: &[Function]) -> Result<Vec<Body>> {
+    let mut newer = Newer {
+        budget: 2000,
+        ..Default::default()
+    };
+    read_code_with(data, start, num_events, fns, &mut newer)
+}
+
+fn read_code_with(
+    data: &[u8],
+    start: usize,
+    num_events: u16,
+    fns: &[Function],
+    newer: &mut Newer,
+) -> Result<Vec<Body>> {
+    newer.unknown = None;
+    let mut s = Stream::at(data, start);
+    let err = match read_events(&mut s, num_events, fns, newer) {
+        Ok(bodies) if newer.operands.is_empty() || s.pos() == code_end(data) => return Ok(bodies),
+        Ok(_) => "The script does not end where its code does".to_string(),
+        Err(e) => e,
+    };
+    let Some(id) = newer.unknown.take() else {
+        return Err(err);
+    };
+    for n in 0..=MAX_NEWER_OPERANDS {
+        if newer.budget == 0 {
+            break;
+        }
+        newer.budget -= 1;
+        newer.operands.insert(id, n);
+        if let Ok(bodies) = read_code_with(data, start, num_events, fns, newer) {
+            return Ok(bodies);
+        }
+    }
+    newer.operands.remove(&id);
+    Err(err)
+}
+
+fn read_events(
+    s: &mut Stream,
+    num_events: u16,
+    fns: &[Function],
+    newer: &mut Newer,
+) -> Result<Vec<Body>> {
     // The code before the first prolog is the program block.
     let mut bodies = vec![Body {
         start: 0,
@@ -172,7 +246,7 @@ fn read_events(s: &mut Stream, num_events: u16, fns: &mut Vec<Function>) -> Resu
             actions: Vec::new(),
         };
         for _ in 0..count {
-            match parse_action(s, fns)? {
+            match parse_action(s, fns, newer)? {
                 Parsed::Prolog(decls) => bodies.push(Body {
                     start: i,
                     decls,
@@ -183,7 +257,10 @@ fn read_events(s: &mut Stream, num_events: u16, fns: &mut Vec<Function>) -> Resu
         }
         bodies.last_mut().unwrap().bbs.push(bb);
     }
+    Ok(bodies)
+}
 
+fn attach_bodies(bodies: Vec<Body>, fns: &mut Vec<Function>) {
     // Prototypes are in declaration order and bodies in definition order;
     // each call names both the prototype and the block its body starts at.
     let mut proto_at = std::collections::HashMap::new();
@@ -224,7 +301,6 @@ fn read_events(s: &mut Stream, num_events: u16, fns: &mut Vec<Function>) -> Resu
             }
         }
     }
-    Ok(())
 }
 
 enum Parsed {
@@ -295,7 +371,7 @@ const NUM_OPERANDS: [u8; 408] = [
     0x4, 0x3,
 ];
 
-fn parse_action(s: &mut Stream, fns: &[Function]) -> Result<Parsed> {
+fn parse_action(s: &mut Stream, fns: &[Function], newer: &mut Newer) -> Result<Parsed> {
     let id = s.u16()?;
     let action = |op, args| Ok(Parsed::Action(Action { op, args }));
     let binary = match id {
@@ -415,10 +491,22 @@ fn parse_action(s: &mut Stream, fns: &[Function]) -> Result<Parsed> {
             s.pos() - 2
         )),
         _ => {
-            let n = NUM_OPERANDS
-                .get(id as usize)
-                .ok_or_else(|| format!("Unknown action id {id:#x}"))?;
-            let args = parse_args(s, (n & 0x0f) as usize)?;
+            let n = match NUM_OPERANDS.get(id as usize) {
+                Some(n) => (n & 0x0f) as usize,
+                None => match newer.operands.get(&id) {
+                    Some(&n) => n,
+                    None => {
+                        if NEWER_IDS.contains(&id) {
+                            newer.unknown = Some(id);
+                        }
+                        return Err(format!(
+                            "Unknown action id {id:#x} at offset {:#x}",
+                            s.pos() - 2
+                        ));
+                    }
+                },
+            };
+            let args = parse_args(s, n)?;
             match is5_builtins::name(id) {
                 Some(name) => action(
                     Op::Builtin {
